@@ -1,0 +1,42 @@
+from pathlib import Path
+import sys
+
+from neo4j import GraphDatabase
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app.core.config import get_settings
+
+
+settings = get_settings()
+
+driver = GraphDatabase.driver(
+    settings.cognodb_uri,
+    auth=(
+        settings.cognodb_username,
+        settings.cognodb_password,
+    ),
+)
+
+
+query = (ROOT / "cypher" / "eligible_drivers.cypher").read_text(
+    encoding="utf-8"
+)
+
+
+def main():
+    result = driver.execute_query(
+        query,
+        pickup_location_id="loc-kasaragod-center",
+        dropoff_location_id="loc-mangalore-center",
+    )
+
+    for record in result.records:
+        print(dict(record))
+
+
+if __name__ == "__main__":
+    main()
+    driver.close()
