@@ -13,7 +13,10 @@ import {
 import "./App.css";
 
 const API_URL =
-  import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://127.0.0.1:8000" : "");
+  (
+    import.meta.env.VITE_API_URL ??
+    (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")
+  ).replace(/\/$/, "");
 
 type Candidate = {
   driver_id: string;
@@ -108,7 +111,7 @@ function App() {
       setResult(data);
     } catch {
       setError(
-        "Unable to reach the RouteGraph engine. Make sure the FastAPI server is running.",
+        "Unable to reach the RouteGraph engine. Check the backend URL and CORS settings.",
       );
     } finally {
       setLoading(false);

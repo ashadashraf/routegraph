@@ -1,24 +1,4 @@
-from pathlib import Path
-import sys
-
-from neo4j import GraphDatabase
-
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
-
-from app.core.config import get_settings
-
-
-settings = get_settings()
-
-driver = GraphDatabase.driver(
-    settings.cognodb_uri,
-    auth=(
-        settings.cognodb_username,
-        settings.cognodb_password,
-    ),
-)
+from _bootstrap import create_driver
 
 
 DRIVERS = [
@@ -67,18 +47,22 @@ RETURN d.id AS driver_id
 def main():
     print("Updating driver metrics...")
 
-    with driver.session() as session:
-        for data in DRIVERS:
-            result = session.run(QUERY, **data)
+    driver = create_driver()
 
-            # Force consumption of the result.
-            record = result.single()
+    try:
+        with driver.session() as session:
+            for data in DRIVERS:
+                result = session.run(QUERY, **data)
 
-            print(
-                f"Updated: {record['driver_id']}"
-            )
+                # Force consumption of the result.
+                record = result.single()
 
-    driver.close()
+                print(
+                    f"Updated: {record['driver_id']}"
+                )
+
+    finally:
+        driver.close()
 
     print("Driver metrics updated successfully.")
 

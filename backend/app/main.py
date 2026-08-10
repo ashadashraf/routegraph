@@ -4,17 +4,22 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.eligibility import router as eligibility_router
-from app.db.cognodb import CognoDB
+from app.core.config import get_settings
+from app.db.cognodb import close_db, get_db
 
 
-db = CognoDB()
+settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    db.verify_connectivity()
-    yield
-    db.close()
+    get_db().verify_connectivity()
+
+    try:
+        yield
+
+    finally:
+        close_db()
 
 
 app = FastAPI(
@@ -26,10 +31,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -48,7 +50,7 @@ def health_check():
 
 @app.get("/health/database")
 def database_health_check():
-    db.verify_connectivity()
+    get_db().verify_connectivity()
 
     return {
         "status": "ok",

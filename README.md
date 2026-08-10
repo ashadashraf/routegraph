@@ -633,46 +633,63 @@ The frontend communicates with the FastAPI backend and displays the real dispatc
 
 # Deploying to Vercel
 
-This repository is configured to deploy as one Vercel project:
+Deploy the frontend and backend as two separate Vercel projects.
 
-- the Vite frontend builds from `frontend`
-- the FastAPI backend is exposed through `api/index.py`
-- Python runtime dependencies are read from the root `requirements.txt`
+## Frontend Project
 
-## Vercel Dashboard
+Import the repository in Vercel and set the project root directory to `frontend`.
 
-Push the repository to GitHub, GitLab, or Bitbucket, then import it in Vercel.
-
-Use the repository root as the Vercel project root. The checked-in `vercel.json` provides these settings:
+The checked-in `frontend/vercel.json` provides these settings:
 
 ```text
 Framework Preset: Vite
-Install Command: npm --prefix frontend ci
-Build Command: npm --prefix frontend run build
-Output Directory: frontend/dist
+Install Command: npm ci
+Build Command: npm run build
+Output Directory: dist
 ```
 
-Add these environment variables in the Vercel project settings:
+After the backend is deployed, add this environment variable to the frontend project:
+
+```text
+VITE_API_URL=https://your-backend.vercel.app
+```
+
+Redeploy the frontend after setting `VITE_API_URL`.
+
+## Backend Project
+
+Import the same repository again in Vercel and set the project root directory to `backend`.
+
+Add these environment variables to the backend project:
 
 ```text
 COGNODB_URI
 COGNODB_USERNAME
 COGNODB_PASSWORD
+CORS_ALLOW_ORIGINS=https://your-frontend.vercel.app
 ```
 
-For the default single-project deployment, `VITE_API_URL` is not required. The frontend uses the same Vercel domain and calls `/api/v1/eligibility/dispatch`. Set `VITE_API_URL` only if the API is hosted somewhere else.
+For local development, keep both localhost origins:
 
-## Vercel CLI
+```text
+CORS_ALLOW_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
 
-You can also deploy from the repository root:
+To support both local and deployed frontend origins in one backend environment, use a comma-separated value:
 
-```powershell
-npm i -g vercel
-vercel
-vercel --prod
+```text
+CORS_ALLOW_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://your-frontend.vercel.app
 ```
 
 Seed the CognoDB graph before testing the deployed app.
+
+## Deployment Order
+
+1. Deploy the backend from `backend`.
+2. Copy the backend deployment URL.
+3. Set frontend `VITE_API_URL` to that backend URL.
+4. Set backend `CORS_ALLOW_ORIGINS` to the frontend deployment URL.
+5. Redeploy both projects after environment variables are configured.
 
 ---
 

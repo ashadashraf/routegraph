@@ -3,18 +3,24 @@ from pathlib import Path
 from neo4j import Driver
 
 
-ROOT = Path(__file__).resolve().parents[3]
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+REPO_DIR = BACKEND_DIR.parent
+CYPHER_DIR = (
+    REPO_DIR / "cypher"
+    if (REPO_DIR / "cypher").exists()
+    else BACKEND_DIR / "cypher"
+)
 
 ELIGIBILITY_QUERY = (
-    ROOT / "cypher" / "eligible_drivers.cypher"
+    CYPHER_DIR / "eligible_drivers.cypher"
 ).read_text(encoding="utf-8")
 
 DRIVER_ELIGIBILITY_QUERY = (
-    ROOT / "cypher" / "driver_eligibility.cypher"
+    CYPHER_DIR / "driver_eligibility.cypher"
 ).read_text(encoding="utf-8")
 
 DISPATCH_QUERY = (
-    ROOT / "cypher" / "dispatch_recommendation.cypher"
+    CYPHER_DIR / "dispatch_recommendation.cypher"
 ).read_text(encoding="utf-8")
 
 

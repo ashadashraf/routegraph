@@ -1,8 +1,9 @@
 import json
+import os
 import urllib.request
 
 
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = os.getenv("ROUTEGRAPH_API_URL", "http://127.0.0.1:8000").rstrip("/")
 
 
 def post(path, payload):

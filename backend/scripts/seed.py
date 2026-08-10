@@ -1,25 +1,4 @@
-from pathlib import Path
-import sys
-
-from neo4j import GraphDatabase
-
-
-# Allow importing backend.app when running from the repository root.
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
-
-from app.core.config import get_settings
-
-
-settings = get_settings()
-
-driver = GraphDatabase.driver(
-    settings.cognodb_uri,
-    auth=(
-        settings.cognodb_username,
-        settings.cognodb_password,
-    ),
-)
+from _bootstrap import create_driver
 
 
 def seed(tx):
@@ -373,14 +352,18 @@ def seed(tx):
 def main():
     print("Connecting to CognoDB...")
 
-    with driver.session() as session:
-        session.execute_write(seed)
+    driver = create_driver()
 
-    driver.verify_connectivity()
+    try:
+        with driver.session() as session:
+            session.execute_write(seed)
 
-    print("Seed completed successfully.")
+        driver.verify_connectivity()
 
-    driver.close()
+        print("Seed completed successfully.")
+
+    finally:
+        driver.close()
 
 
 if __name__ == "__main__":

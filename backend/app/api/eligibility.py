@@ -1,14 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.db.cognodb import CognoDB
+from app.db.cognodb import get_db
 from app.services.eligibility import EligibilityService
 
 
 router = APIRouter(prefix="/api/v1/eligibility", tags=["Eligibility"])
-
-db = CognoDB()
-service = EligibilityService(db.driver)
 
 
 class EligibilityRequest(BaseModel):
@@ -22,8 +19,15 @@ class DriverEligibilityRequest(BaseModel):
     dropoff_location_id: str
 
 
+def get_eligibility_service() -> EligibilityService:
+    return EligibilityService(get_db().driver)
+
+
 @router.post("/drivers")
-def find_eligible_drivers(request: EligibilityRequest):
+def find_eligible_drivers(
+    request: EligibilityRequest,
+    service: EligibilityService = Depends(get_eligibility_service),
+):
     try:
         drivers = service.find_eligible_drivers(
             pickup_location_id=request.pickup_location_id,
@@ -44,7 +48,10 @@ def find_eligible_drivers(request: EligibilityRequest):
 
 
 @router.post("/driver")
-def check_driver(request: DriverEligibilityRequest):
+def check_driver(
+    request: DriverEligibilityRequest,
+    service: EligibilityService = Depends(get_eligibility_service),
+):
     try:
         result = service.check_driver(
             driver_id=request.driver_id,
@@ -71,7 +78,10 @@ def check_driver(request: DriverEligibilityRequest):
 
 
 @router.post("/dispatch")
-def recommend_drivers(request: EligibilityRequest):
+def recommend_drivers(
+    request: EligibilityRequest,
+    service: EligibilityService = Depends(get_eligibility_service),
+):
     try:
         drivers = service.recommend_drivers(
             pickup_location_id=request.pickup_location_id,

@@ -1,37 +1,16 @@
-from pathlib import Path
-import sys
-
-from neo4j import GraphDatabase
+from _bootstrap import create_driver, read_cypher
 
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
-
-from app.core.config import get_settings
-
-
-settings = get_settings()
-
-driver = GraphDatabase.driver(
-    settings.cognodb_uri,
-    auth=(
-        settings.cognodb_username,
-        settings.cognodb_password,
-    ),
-)
-
-
-def run_query(query, **params):
+def run_query(driver, query, **params):
     result = driver.execute_query(query, **params)
     return [record.data() for record in result.records]
 
 
-def test_interstate_dispatch():
-    query = (
-        ROOT / "cypher" / "dispatch_recommendation.cypher"
-    ).read_text(encoding="utf-8")
+def check_interstate_dispatch(driver):
+    query = read_cypher("dispatch_recommendation.cypher")
 
     records = run_query(
+        driver,
         query,
         pickup_location_id="loc-kasaragod-center",
         dropoff_location_id="loc-mangalore-center",
@@ -50,12 +29,11 @@ def test_interstate_dispatch():
     print("PASS: interstate dispatch")
 
 
-def test_restricted_driver():
-    query = (
-        ROOT / "cypher" / "driver_eligibility.cypher"
-    ).read_text(encoding="utf-8")
+def check_restricted_driver(driver):
+    query = read_cypher("driver_eligibility.cypher")
 
     records = run_query(
+        driver,
         query,
         driver_id="driver-sameer",
         pickup_location_id="loc-kasaragod-center",
@@ -73,12 +51,11 @@ def test_restricted_driver():
     print("PASS: restricted interstate driver")
 
 
-def test_offline_driver_excluded():
-    query = (
-        ROOT / "cypher" / "dispatch_recommendation.cypher"
-    ).read_text(encoding="utf-8")
+def check_offline_driver_excluded(driver):
+    query = read_cypher("dispatch_recommendation.cypher")
 
     records = run_query(
+        driver,
         query,
         pickup_location_id="loc-kasaragod-center",
         dropoff_location_id="loc-mangalore-center",
@@ -95,12 +72,14 @@ def test_offline_driver_excluded():
 
 
 def main():
+    driver = create_driver()
+
     try:
         print("\nRunning RouteGraph business scenarios...\n")
 
-        test_interstate_dispatch()
-        test_restricted_driver()
-        test_offline_driver_excluded()
+        check_interstate_dispatch(driver)
+        check_restricted_driver(driver)
+        check_offline_driver_excluded(driver)
 
         print("\nAll business scenario tests passed.\n")
 
