@@ -23,6 +23,7 @@ Instead of treating eligibility as a collection of disconnected database conditi
 - [Technology Stack](#technology-stack)
 - [API](#api)
 - [Running Locally](#running-locally)
+- [Deploying to Vercel](#deploying-to-vercel)
 - [Seeding the Graph](#seeding-the-graph)
 - [Testing](#testing)
 - [Business Value](#business-value)
@@ -627,6 +628,51 @@ http://localhost:5173
 ```
 
 The frontend communicates with the FastAPI backend and displays the real dispatch-engine results.
+
+---
+
+# Deploying to Vercel
+
+This repository is configured to deploy as one Vercel project:
+
+- the Vite frontend builds from `frontend`
+- the FastAPI backend is exposed through `api/index.py`
+- Python runtime dependencies are read from the root `requirements.txt`
+
+## Vercel Dashboard
+
+Push the repository to GitHub, GitLab, or Bitbucket, then import it in Vercel.
+
+Use the repository root as the Vercel project root. The checked-in `vercel.json` provides these settings:
+
+```text
+Framework Preset: Vite
+Install Command: npm --prefix frontend ci
+Build Command: npm --prefix frontend run build
+Output Directory: frontend/dist
+```
+
+Add these environment variables in the Vercel project settings:
+
+```text
+COGNODB_URI
+COGNODB_USERNAME
+COGNODB_PASSWORD
+```
+
+For the default single-project deployment, `VITE_API_URL` is not required. The frontend uses the same Vercel domain and calls `/api/v1/eligibility/dispatch`. Set `VITE_API_URL` only if the API is hosted somewhere else.
+
+## Vercel CLI
+
+You can also deploy from the repository root:
+
+```powershell
+npm i -g vercel
+vercel
+vercel --prod
+```
+
+Seed the CognoDB graph before testing the deployed app.
 
 ---
 
